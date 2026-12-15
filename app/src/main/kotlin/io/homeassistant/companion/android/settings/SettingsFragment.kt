@@ -87,7 +87,7 @@ class SettingsFragment(
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             updateController.onInstallPermissionResult()
         }
-    private val updateController by lazy {
+    private val updateController: AppUpdateDialogController by lazy {
         AppUpdateDialogController(this, requestInstallPackagesPermissionResult)
     }
     private var serverAuth: Int? = null
