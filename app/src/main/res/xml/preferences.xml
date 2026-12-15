@@ -254,6 +254,11 @@
             android:title="@string/application_version"
             android:summary="1.0.0 (1)"/>
         <Preference
+            android:key="check_update"
+            android:icon="@drawable/ic_refresh"
+            android:title="@string/check_for_updates"
+            android:summary="@string/check_for_updates_summary"/>
+        <Preference
             android:key="licenses"
             android:icon="@drawable/ic_license"
             android:title="@string/licenses"

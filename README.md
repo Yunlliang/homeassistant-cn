@@ -11,7 +11,9 @@
 - **高德定位 + 原生 GPS 双重回退**：在保留官方定位逻辑的基础上，接入**高德定位 SDK（AMap Location）**与 **Android 原生 GPS / 网络定位**，小米、华为、荣耀、OPPO、vivo 等国产机型无需 GMS 或代理即可稳定上报后台定位与单次高精度定位。
 - **坐标系自动纠偏（GCJ-02 → WGS-84）**：自动将高德返回的国内火星坐标（`GCJ-02`）转换为 Home Assistant 标准地球坐标（`WGS-84`），解决回家/离家区域判断偏移问题。
 - **单一正式版安装包**：使用 `fullRelease` 正式模式与固定密钥签名打包，包名为标准 `io.homeassistant.companion.android`，桌面仅显示 **1 个**应用图标，不包含任何调试插件或闪退组件。
-- **版本号与官方同步**：同步官方全部版本标签（如 `2026.11.2-full`）及官方同款递增 `versionCode`，后续可直接覆盖安装升级。
+- **完整中文多语言支持**：构建时自动拉取官方多语言翻译包（含简体中文、繁体中文等），支持跟随系统语言或在「设置 → 应用语言」中自由切换。
+- **应用内检查更新与下载安装**：在「设置 → 应用版本信息 → 检查更新」中可直接检测本仓库最新 Release，一键下载 APK 并调起系统安装器覆盖升级。
+- **版本号与官方同步**：同步官方全部版本标签（如 `2026.12.3-full`）及官方同款递增 `versionCode`，后续可直接覆盖安装升级。
 - **每日自动同步官方更新**：GitHub Actions 每天**北京时间 04:00** 自动检查并合并官方 `home-assistant/android` 最新 `main` 分支代码与版本标签，有更新时自动编译新 APK 并发布到 [Releases](https://github.com/Yunlliang/homeassistant-cn/releases)；也可随时在 [Actions](https://github.com/Yunlliang/homeassistant-cn/actions/workflows/build-apk.yml) 手动点击 **Run workflow** 立即同步打包。
 
 ## 下载与安装

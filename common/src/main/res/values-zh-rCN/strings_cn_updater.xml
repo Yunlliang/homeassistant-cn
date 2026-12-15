@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_for_updates">检查更新</string>
+    <string name="check_for_updates_summary">从 Yunlliang/homeassistant-cn 仓库下载更新</string>
+    <string name="check_for_updates_checking">正在检查更新…</string>
+    <string name="check_for_updates_up_to_date">当前已是最新版本（%1$s）</string>
+    <string name="check_for_updates_available_title">发现新版本：%1$s</string>
+    <string name="check_for_updates_available_message">当前版本：%1$s\n最新版本：%2$s\n\n%3$s</string>
+    <string name="check_for_updates_download_install">下载并安装</string>
+    <string name="check_for_updates_open_browser">浏览器打开</string>
+    <string name="check_for_updates_downloading_title">正在下载 %1$s</string>
+    <string name="check_for_updates_downloading_progress">已下载 %1$d%%</string>
+    <string name="check_for_updates_downloading_indeterminate">正在下载安装包…</string>
+    <string name="check_for_updates_failed_title">检查更新失败</string>
+    <string name="check_for_updates_download_failed">下载失败：%1$s</string>
+    <string name="check_for_updates_permission_needed">请先允许 Home Assistant「安装未知应用」，授权后返回即可继续安装。</string>
+</resources>

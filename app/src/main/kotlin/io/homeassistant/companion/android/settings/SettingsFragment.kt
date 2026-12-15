@@ -53,6 +53,7 @@ import io.homeassistant.companion.android.settings.sensor.SensorSettingsFragment
 import io.homeassistant.companion.android.settings.sensor.SensorUpdateFrequencyFragment
 import io.homeassistant.companion.android.settings.server.ServerSettingsFragment
 import io.homeassistant.companion.android.settings.shortcuts.ManageShortcutsSettingsFragment
+import io.homeassistant.companion.android.settings.update.AppUpdateDialogController
 import io.homeassistant.companion.android.settings.vehicle.ManageAndroidAutoSettingsFragment
 import io.homeassistant.companion.android.settings.wear.SettingsWearActivity
 import io.homeassistant.companion.android.settings.wear.SettingsWearDetection
@@ -82,6 +83,13 @@ class SettingsFragment(
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             updateNotificationChannelPrefs()
         }
+    private val requestInstallPackagesPermissionResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            updateController.onInstallPermissionResult()
+        }
+    private val updateController by lazy {
+        AppUpdateDialogController(this, requestInstallPackagesPermissionResult)
+    }
     private var serverAuth: Int? = null
     private val serverMutex = Mutex()
 
@@ -369,6 +377,14 @@ class SettingsFragment(
         findPreference<Preference>("version")?.let {
             it.isCopyingEnabled = true
             it.summary = BuildConfig.VERSION_NAME
+        }
+
+        findPreference<Preference>("check_update")?.let { pref ->
+            pref.isVisible = !requireContext().isAutomotive()
+            pref.setOnPreferenceClickListener {
+                updateController.onCheckUpdateClicked(pref)
+                true
+            }
         }
 
         findPreference<Preference>("licenses")?.setOnPreferenceClickListener {

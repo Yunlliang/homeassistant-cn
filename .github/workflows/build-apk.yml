@@ -136,6 +136,24 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
 
+      - name: Download official translations (including Chinese)
+        if: steps.sync.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OFFICIAL_VERSION: ${{ steps.sync.outputs.official_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ha-translations app/src/main/res/xml common/src/main/res/xml wear/src/main/res/xml
+          if ! gh release download "$OFFICIAL_VERSION" -R home-assistant/android -p "strings.zip" -p "locales_config.xml" -D /tmp/ha-translations; then
+            LATEST_RELEASE_TAG=$(gh release list -R home-assistant/android --limit 1 --json tagName --jq '.[0].tagName')
+            echo "Falling back to translations from official release $LATEST_RELEASE_TAG"
+            gh release download "$LATEST_RELEASE_TAG" -R home-assistant/android -p "strings.zip" -p "locales_config.xml" -D /tmp/ha-translations
+          fi
+          unzip -o /tmp/ha-translations/strings.zip 'common/src/main/res/values-*/strings.xml' -d .
+          cp /tmp/ha-translations/locales_config.xml common/src/main/res/xml/locales_config.xml
+          cp /tmp/ha-translations/locales_config.xml app/src/main/res/xml/locales_config.xml
+          cp /tmp/ha-translations/locales_config.xml wear/src/main/res/xml/locales_config.xml
+
       - name: Build full release APK
         if: steps.sync.outputs.should_build == 'true'
         run: ./gradlew :app:assembleFullRelease --write-locks
