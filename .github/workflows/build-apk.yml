@@ -51,7 +51,7 @@ jobs:
 
           git remote add upstream https://github.com/home-assistant/android.git 2>/dev/null || \
             git remote set-url upstream https://github.com/home-assistant/android.git
-          git fetch upstream main 'refs/tags/20*:refs/tags/20*'
+          git fetch --no-tags upstream main 'refs/tags/20*:refs/tags/20*'
 
           LOCAL_TAGS=$(git tag -l '20*' | sort)
           REMOTE_TAGS=$(git ls-remote --tags origin 'refs/tags/20*' | awk '!/\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' | sort)
@@ -72,21 +72,31 @@ jobs:
             echo "Merging new commits from official home-assistant/android:main..."
             if ! git merge --no-commit --no-ff upstream/main; then
               CONFLICTS=$(git diff --name-only --diff-filter=U)
-              NON_LOCK_CONFLICTS=$(printf '%s\n' "$CONFLICTS" | grep -v 'gradle\.lockfile$' || true)
-              if [ -n "$NON_LOCK_CONFLICTS" ]; then
-                echo "::error::Automatic merge conflict in: $NON_LOCK_CONFLICTS"
+              UNHANDLED_CONFLICTS=$(printf '%s\n' "$CONFLICTS" | grep -vE '(^|/)gradle\.lockfile$|^\.github/workflows/' || true)
+              if [ -n "$UNHANDLED_CONFLICTS" ]; then
+                echo "::error::Automatic merge conflict in: $UNHANDLED_CONFLICTS"
                 git merge --abort
                 exit 1
               fi
-              echo "Auto-resolving gradle.lockfile conflict..."
-              printf '%s\n' "$CONFLICTS" | xargs -r git checkout --theirs --
-              cp .github/mock-google-services.json app/google-services.json
-              cp .github/mock-google-services.json wear/google-services.json
-              cp .github/mock-google-services.json automotive/google-services.json
-              ./gradlew :app:dependencies --write-locks
-              rm -f app/google-services.json wear/google-services.json automotive/google-services.json
-              git add '*/gradle.lockfile' app/gradle.lockfile
+              LOCK_CONFLICTS=$(printf '%s\n' "$CONFLICTS" | grep -E '(^|/)gradle\.lockfile$' || true)
+              if [ -n "$LOCK_CONFLICTS" ]; then
+                echo "Auto-resolving gradle.lockfile conflict..."
+                printf '%s\n' "$LOCK_CONFLICTS" | xargs -r git checkout --theirs --
+                cp .github/mock-google-services.json app/google-services.json
+                cp .github/mock-google-services.json wear/google-services.json
+                cp .github/mock-google-services.json automotive/google-services.json
+                ./gradlew :app:dependencies --write-locks
+                rm -f app/google-services.json wear/google-services.json automotive/google-services.json
+                git add '*/gradle.lockfile' app/gradle.lockfile
+              fi
             fi
+
+            # GITHUB_TOKEN cannot create, modify, or delete files under .github/workflows/.
+            # Keep this fork's .github/workflows/ unchanged so automated sync pushes always succeed.
+            git diff --name-only --diff-filter=U -- .github/workflows/ | xargs -r git rm -f --ignore-unmatch --
+            git diff --cached --name-only --diff-filter=A -- .github/workflows/ | xargs -r git rm -f --ignore-unmatch --
+            git checkout HEAD -- .github/workflows/
+
             git diff --cached --quiet || git commit -m "Sync with upstream home-assistant/android"
             git push origin HEAD:main
           fi
