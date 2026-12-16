@@ -51,7 +51,7 @@ jobs:
 
           git remote add upstream https://github.com/home-assistant/android.git 2>/dev/null || \
             git remote set-url upstream https://github.com/home-assistant/android.git
-          git fetch --no-tags upstream main 'refs/tags/20*:refs/tags/20*'
+          git fetch --no-tags --force upstream main 'refs/tags/20*:refs/tags/20*'
 
           OFFICIAL_VERSION=$(git tag -l '20*' | grep -E '^20[0-9]{2}\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
           HAS_OFFICIAL_TAG=false
