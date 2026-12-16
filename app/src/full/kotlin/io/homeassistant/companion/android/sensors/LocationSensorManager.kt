@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.getSystemService
-import com.amap.api.location.AMapLocation
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
 import com.amap.api.location.AMapLocationListener
@@ -53,6 +52,7 @@ import io.homeassistant.companion.android.database.location.LocationHistoryItemR
 import io.homeassistant.companion.android.database.location.LocationHistoryItemTrigger
 import io.homeassistant.companion.android.database.sensor.Attribute
 import io.homeassistant.companion.android.database.sensor.toSensorWithAttributes
+import io.homeassistant.companion.android.location.AMapLocationCache
 import io.homeassistant.companion.android.location.HighAccuracyLocationService
 import io.homeassistant.companion.android.notifications.MessagingManager
 import io.homeassistant.companion.android.sensors.LocationSensorManager.Companion.ACTION_REQUEST_ACCURATE_LOCATION_UPDATE
@@ -753,15 +753,8 @@ class LocationSensorManager @Inject constructor(
                             return@AMapLocationListener
                         }
 
-                        val coordinates = if (result.coordType == AMapLocation.COORD_TYPE_GCJ02) {
-                            AMapCoordinateConverter.toWgs84(result.latitude, result.longitude)
-                        } else {
-                            result.latitude to result.longitude
-                        }
-                        val location = Location(result).apply {
-                            latitude = coordinates.first
-                            longitude = coordinates.second
-                        }
+                        val location = AMapLocationCache.toWgs84Location(result)
+                        AMapLocationCache.update(location, result)
 
                         sensorWorkerScope.launch {
                             val serverIds = getEnabledServers(backgroundLocation)
@@ -807,7 +800,7 @@ class LocationSensorManager @Inject constructor(
                 )
                 setInterval(intervalMillis.coerceAtLeast(5_000L))
                 setOnceLocation(false)
-                setNeedAddress(false)
+                setNeedAddress(true)
             }
             client.setLocationOption(option)
             client.startLocation()
@@ -1485,15 +1478,8 @@ class LocationSensorManager @Inject constructor(
                         return@AMapLocationListener
                     }
 
-                    val coordinates = if (result.coordType == AMapLocation.COORD_TYPE_GCJ02) {
-                        AMapCoordinateConverter.toWgs84(result.latitude, result.longitude)
-                    } else {
-                        result.latitude to result.longitude
-                    }
-                    val location = Location(result).apply {
-                        latitude = coordinates.first
-                        longitude = coordinates.second
-                    }
+                    val location = AMapLocationCache.toWgs84Location(result)
+                    AMapLocationCache.update(location, result)
 
                     sensorWorkerScope.launch {
                         if (location.accuracy <= minAccuracy * 2) {
@@ -1519,7 +1505,7 @@ class LocationSensorManager @Inject constructor(
                 setLocationMode(AMapLocationClientOption.AMapLocationMode.Hight_Accuracy)
                 setOnceLocation(true)
                 setOnceLocationLatest(true)
-                setNeedAddress(false)
+                setNeedAddress(true)
             }
             client.setLocationOption(option)
             client.startLocation()

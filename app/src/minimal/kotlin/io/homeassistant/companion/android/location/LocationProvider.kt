@@ -60,3 +60,9 @@ private suspend fun LocationManager.getCurrentLocation(context: Context): Locati
         )
     }
 }
+
+fun hasFallbackGeocoder(): Boolean = false
+
+fun getCachedGeocodedAddress(location: Location): android.location.Address? = null
+
+suspend fun getFallbackGeocodedAddress(context: Context, location: Location): android.location.Address? = null

@@ -20,7 +20,10 @@ import io.homeassistant.companion.android.common.util.STATE_UNKNOWN
 import io.homeassistant.companion.android.common.util.SdkVersion
 import io.homeassistant.companion.android.common.util.instant
 import io.homeassistant.companion.android.location.HighAccuracyLocationService
+import io.homeassistant.companion.android.location.getCachedGeocodedAddress
+import io.homeassistant.companion.android.location.getFallbackGeocodedAddress
 import io.homeassistant.companion.android.location.getLastLocation
+import io.homeassistant.companion.android.location.hasFallbackGeocoder
 import io.homeassistant.companion.android.sensors.GeocodeSensorManager.Companion.LOCATION_OUTDATED_THRESHOLD
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +35,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+
+private const val SYSTEM_GEOCODER_TIMEOUT_MS = 5_000L
 
 private const val DEFAULT_MINIMUM_ACCURACY = 200
 
@@ -87,7 +94,7 @@ class GeocodeSensorManager @Inject constructor(
     }
 
     override fun hasSensor(): Boolean {
-        return Geocoder.isPresent()
+        return Geocoder.isPresent() || hasFallbackGeocoder()
     }
 
     override fun requiredPermissions(sensorId: String): Array<String> {
@@ -116,7 +123,6 @@ class GeocodeSensorManager @Inject constructor(
             return
         }
 
-        var address: Address? = null
         val minAccuracy = getNumberSetting(geocodedLocation, SETTING_ACCURACY)
 
         if (!location.isStillValid()) {
@@ -124,10 +130,8 @@ class GeocodeSensorManager @Inject constructor(
         }
 
         // We check first if the location is still valid to avoid a useless call to the Geocoder
-        if (location.accuracy <= minAccuracy) {
-            address = Geocoder(applicationContext)
-                .getFromLocationAwait(location.latitude, location.longitude, 1)
-                .firstOrNull()
+        val address = if (location.accuracy <= minAccuracy) {
+            resolveAddress(location)
         } else {
             Timber.w("Skipping geocoded update as accuracy was not met: ${location.accuracy}")
             return
@@ -151,6 +155,32 @@ class GeocodeSensorManager @Inject constructor(
             geocodedLocation.statelessIcon,
             address?.toMap().orEmpty(),
         )
+    }
+
+    private suspend fun resolveAddress(location: Location): Address? {
+        getCachedGeocodedAddress(location)?.let { return it }
+
+        val systemAddress = if (Geocoder.isPresent()) {
+            try {
+                withTimeoutOrNull(SYSTEM_GEOCODER_TIMEOUT_MS) {
+                    Geocoder(applicationContext)
+                        .getFromLocationAwait(location.latitude, location.longitude, 1)
+                        .firstOrNull()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "System Geocoder failed; falling back to AMap geocoder")
+                null
+            }
+        } else {
+            null
+        }
+        if (!systemAddress?.getAddressLine(0).isNullOrEmpty()) {
+            return systemAddress
+        }
+
+        return getFallbackGeocodedAddress(applicationContext, location) ?: systemAddress
     }
 
     private fun Address.toMap(): Map<String, Any> {
